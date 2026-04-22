@@ -1,8 +1,11 @@
 import DesignPreview from '@/features/editor/components/design-preview'
+import { Suspense } from 'react'
 
 const Preview = () => {
   return (
-    <DesignPreview />
+    <Suspense fallback={<div>Loading...</div>}>
+      <DesignPreview />
+    </Suspense>
   )
 }
 

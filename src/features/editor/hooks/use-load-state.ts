@@ -21,6 +21,8 @@ export const useLoadState = ({
   const initialized = useRef(false);
 
   useEffect(() => {
+    if (!canvas) return;
+
     if (!initialized.current && initialStateReference?.current && canvas) {
       const data = JSON.parse(initialStateReference.current);
 
@@ -28,7 +30,7 @@ export const useLoadState = ({
         const currentState = JSON.stringify(canvas.toJSON(JSON_KEYS));
 
         canvasHistoryRef.current = [currentState];
-        setHistoryIndex(0);
+        setHistoryIndex(canvasHistoryRef.current.length - 1);
         autoZoom();
       });
       initialized.current = true;

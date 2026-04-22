@@ -33,8 +33,11 @@ import { useCanvasShape } from "@/context/CanvasShapeContext";
 import { withFontLoader } from "@/components/HOC/FontLoaderHOC";
 import { FeedbackButton } from "./FeedbackButton";
 import { FeedBackWidget } from "./FeedBackWidget";
+import { Button } from "@/components/ui/button";
+import { X } from "lucide-react";
 
 interface EditorProps {
+  // @ts-ignore
   initialData: ResponseType["data"];
   confirmReplaceFreeProject: () => Promise<unknown>;
   confirmReplacePaidProject: () => Promise<unknown>;
@@ -42,11 +45,67 @@ interface EditorProps {
   tSizeChangeConfirm: () => Promise<unknown>;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// HELP POPUP (shows only on hard reload)
+// ─────────────────────────────────────────────────────────────────────────────
+const EditorHelpPopup = ({ onClose }: { onClose: () => void }) => (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-2xl font-bold text-gray-900">Welcome to the CAB Editor Panel</h2>
+        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <X className="size-6" />
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="p-6 text-sm text-gray-700">
+        <p className="mb-4 font-medium">Here&apos;s how to get the most out of this panel:</p>
+        <ul className="space-y-3 text-[15px]">
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span><strong>Choose your shape</strong> (Circle / Square) from the top toolbar</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span>Adjust <strong>button size</strong> - live pricing updates instantly in the Buy Now button</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span>Use the left sidebar tools to add text, images, shapes &amp; effects</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span>Real-time pricing + discount is shown in the navbar</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span>Click <strong>Buy Now</strong> to save preview and go to checkout</span>
+          </li>
+          <li className="flex gap-3">
+            <span className="text-emerald-600 mt-1">•</span>
+            <span>Undo / Redo and Export options are always available</span>
+          </li>
+        </ul>
+      </div>
+
+      {/* Footer */}
+      <div className="border-t px-6 py-4 flex justify-end gap-3">
+        <Button onClick={onClose} className="px-8">
+          Got it, thanks!
+        </Button>
+      </div>
+    </div>
+  </div>
+);
+
 const EditorBoundaryComponent = ({
   canvas,
 }: {
   canvas: fabric.Canvas | undefined;
 }) => {
+  const boundaryRef = useRef<HTMLDivElement | null>(null);
   const { selectedShape, selectedShapeScaleFactor } = useCanvasShape();
 
   const [canvasShapeScaleFactorInPx, setCanvasShapeScaleFactorInPx] = useState<{
@@ -58,6 +117,30 @@ const EditorBoundaryComponent = ({
     if (!canvas) return;
 
     const updateShapeBounds = () => {
+      if (!boundaryRef.current) return;
+
+      const visualBounds = boundaryRef.current?.getBoundingClientRect();
+      const canvasEl = canvas.getElement();
+      const canvasRect = canvasEl.getBoundingClientRect();
+      const vpt = canvas.viewportTransform!;
+
+      const scaleX = vpt[0];
+      const scaleY = vpt[3];
+
+      const htmlDivBoundaryElement = {
+        left: 0,
+        top: 0,
+        width: 0,
+        height: 0,
+      };
+
+      htmlDivBoundaryElement.left = (visualBounds.left - canvasRect.left - vpt[4]) / scaleX;
+      htmlDivBoundaryElement.top = (visualBounds.top - canvasRect.top - vpt[5]) / scaleY;
+      htmlDivBoundaryElement.width = visualBounds.width / scaleX;
+      htmlDivBoundaryElement.height = visualBounds.height / scaleY;
+
+      localStorage.setItem("visualBounds", JSON.stringify(htmlDivBoundaryElement));
+
       const shape = canvas
         .getObjects()
         .find((obj) => obj.type === selectedShape);
@@ -79,7 +162,7 @@ const EditorBoundaryComponent = ({
 
   // Convert inches to pixels with calibration factor
   const DPI = 96;
-  const CALIBRATION_FACTOR = 1; // Adjustment factor for screen calibration
+  const CALIBRATION_FACTOR = 0.85; // Adjustment factor for screen calibration
 
   // Safely handle undefined or zero inputs
   const outerInsetPx =
@@ -99,32 +182,28 @@ const EditorBoundaryComponent = ({
   const outerScaleFactor = Math.max(0, 1 - (2 * outerInsetPx) / size);
   const innerScaleFactor = Math.max(0, 1 - (2 * innerInsetPx) / size);
 
-  console.table({
-    size,
-    outerInsetPx,
-    innerInsetPx,
-    outerScaleFactor,
-    innerScaleFactor,
-  });
-
   return (
-    <div className="absolute inset-0 h-[calc(100%-300px)] lg:h-full flex items-center justify-center pointer-events-none z-50">
+    <div className="absolute lg:top-[56px] top-0 left-0 w-full lg:h-[calc(100%-108px)] h-[calc(100%-300px)] flex items-center justify-center pointer-events-none z-50">
       <div
+        id="boundary-face-line"
+        ref={boundaryRef}
         className="border-2 border-[#1A1A1A]/45 border-dashed pointer-events-none flex items-center justify-center"
         style={{
-          width: size * outerScaleFactor,
-          height: size * outerScaleFactor,
+          width: canvasShapeScaleFactorInPx.width,
+          height: canvasShapeScaleFactorInPx.height,
           borderRadius: selectedShape === "circle" ? "50%" : "0%",
+          transform: `scale(${selectedShapeScaleFactor?.outerScaleFactorInches})`,
         }}
       >
-        <div
+        {/* <div
           className="border-2 border-[#1A1A1A]/45 border-dashed pointer-events-none flex items-center justify-center"
           style={{
-            width: size * innerScaleFactor,
-            height: size * innerScaleFactor,
+            width: canvasShapeScaleFactorInPx.width,
+            height: canvasShapeScaleFactorInPx.height,
             borderRadius: selectedShape === "circle" ? "50%" : "0%",
+            transform: `scale(${selectedShapeScaleFactor?.innerScaleFactorInches})`,
           }}
-        />
+        /> */}
       </div>
     </div>
   );
@@ -138,9 +217,8 @@ export const Editor = withFontLoader(
     shapeChangeConfirm,
     tSizeChangeConfirm,
   }: EditorProps) => {
-    const { initialPromptRef, selectedShape } = useCanvasShape();
+    const { initialPromptRef, selectedShape, setIsTemplateReferID } = useCanvasShape();
     // const { mutate } = useUpdateProject(initialData.id);
-    const [selectCanvasShapePopUp, setSelectCanvasShapePopUp] = useState<boolean>(false);
     const [isFeedbackEnabled, setIsFeedbackEnabled] = useState<boolean>(false);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,7 +239,13 @@ export const Editor = withFontLoader(
       }
     }, [activeTool]);
 
-    const { init, editor } = useEditor({
+    const {
+      init, editor,
+      setCanvasSelectorPopUp,
+      setShowReloadHelp,
+      showReloadHelp,
+      canvasSelectorPopUp,
+    } = useEditor({
       defaultState: initialData.json,
       defaultWidth: 500,
       defaultHeight: 500,
@@ -170,11 +254,16 @@ export const Editor = withFontLoader(
     });
 
     const onChangeActiveTool = useCallback((tool: ActiveTool) => {
+      if (activeTool === "draw") {
+        editor?.disableDrawingMode();
+        return setActiveTool(tool);
+      }
+
       if (tool === activeTool) {
         return setActiveTool("select");
       }
       setActiveTool(tool);
-    }, [activeTool]);
+    }, [editor, activeTool]);
 
     const onChangeDrawerTool = useCallback((tool: ActiveTool) => {
       editor?.enableDrawingMode();
@@ -196,13 +285,14 @@ export const Editor = withFontLoader(
       init({
         initialCanvas: canvas,
         initialContainer: containerRef.current!,
-        canvasShape: selectedShape!,
-        // scaleFactor: selectedShapeScaleFactor,
+        canvasShape: selectedShape ?? "circle",
       });
+      canvas.disposed = false; // custom flag to track disposal
 
       return () => {
-        canvas.dispose();
-      };
+        canvas.dispose(); // synchronous cleanup, safe to call even if already disposed
+        canvas.disposed = true; // custom flag to prevent future interactions after dispose
+      }
     }, [init, selectedShape]);
 
     useEffect(() => {
@@ -211,8 +301,6 @@ export const Editor = withFontLoader(
       const canvas = editor.canvas;
 
       const handleSelectionChange = () => {
-        // Only switch to "select" tool automatically if we're in a tool
-        // that should NOT persist when something is selected (like templates, draw, etc.)
         if (!selectionDependentTools.includes(activeTool)) {
           setActiveTool("select");
         }
@@ -241,6 +329,43 @@ export const Editor = withFontLoader(
         editor.canvas.discardActiveObject().renderAll();
       }
     }, [activeTool, editor]);
+
+    // ── Detect hard reload (F5 / Ctrl+Shift+R / Cmd+Shift+R) ─────────────────
+    useEffect(() => {
+      const navigationEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+
+      // TYPE_RELOAD = 1 (covers both soft and hard reload)
+      if (navigationEntry?.type === "reload") {
+        setShowReloadHelp(true);
+      }
+    }, [setShowReloadHelp]);
+
+    // Clear templateId from localStorage when canvas has no content objects (user cleared everything)
+    useEffect(() => {
+      if (!editor?.canvas) return;
+      const canvas = editor.canvas;
+
+      const getContentObjectCount = () =>
+        canvas.getObjects().filter((object: fabric.Object & { isGuideLine?: boolean; isSystemObject?: boolean }) => {
+          return !object.isGuideLine && !object.isSystemObject && object.type !== "circle";
+        }).length;
+
+      const syncTemplateIdToCanvas = () => {
+        const count = getContentObjectCount();
+        if (count === 0) {
+          localStorage.removeItem("templateId");
+        }
+      };
+
+      canvas.on("object:added", syncTemplateIdToCanvas);
+      canvas.on("object:removed", syncTemplateIdToCanvas);
+      syncTemplateIdToCanvas();
+
+      return () => {
+        canvas.off("object:added", syncTemplateIdToCanvas);
+        canvas.off("object:removed", syncTemplateIdToCanvas);
+      };
+    }, [editor]);
 
     useEffect(() => {
       if (!editor?.canvas) return;
@@ -288,7 +413,6 @@ export const Editor = withFontLoader(
     useEffect(() => {
       localStorage.removeItem("checkoutData");
       localStorage.removeItem("checkoutForm");
-      // localStorage.removeItem("product-size-scale-factor");
     }, []);
 
     return (
@@ -299,9 +423,12 @@ export const Editor = withFontLoader(
           activeTool={activeTool}
           onChangeActiveTool={onChangeActiveTool}
         />
-        {selectCanvasShapePopUp && initialPromptRef.current && (
-          <SelectCanvasShapePopUpModel editor={editor} initialPromptRef={initialPromptRef} />
+        {canvasSelectorPopUp && initialPromptRef.current && !showReloadHelp && (
+          <SelectCanvasShapePopUpModel editor={editor} initialPromptRef={initialPromptRef} canvasSelectorPopUp={canvasSelectorPopUp} setCanvasSelectorPopUp={setCanvasSelectorPopUp} />
         )}
+        {showReloadHelp &&
+          <EditorHelpPopup onClose={() => setShowReloadHelp(false)} />
+        }
         <div className="absolute lg:h-[calc(100%-68px)] h-[calc(100%-65px)] overflow-hidden w-full lg:top-[68px] top-[65px] flex lg:flex-row flex-col-reverse mt-auto">
           <Sidebar
             activeTool={activeTool}
@@ -363,9 +490,10 @@ export const Editor = withFontLoader(
           <TemplateSidebar
             editor={editor}
             activeTool={activeTool}
-            onChangeActiveTool={onChangeActiveTool}
-            setSelectCanvasShapePopUp={setSelectCanvasShapePopUp}
             confirmReplaceFreeProject={confirmReplaceFreeProject}
+            setCanvasSelectorPopUp={setCanvasSelectorPopUp}
+            onChangeActiveTool={onChangeActiveTool}
+            setIsTemplateReferID={setIsTemplateReferID}
             confirmReplacePaidProject={confirmReplacePaidProject}
           />
           <FilterSidebar
@@ -388,7 +516,6 @@ export const Editor = withFontLoader(
             activeTool={activeTool}
             onChangeActiveTool={onChangeActiveTool}
           />
-
           <SettingsSidebar
             editor={editor}
             activeTool={activeTool}
@@ -399,14 +526,13 @@ export const Editor = withFontLoader(
               key={JSON.stringify(editor?.canvas.getActiveObject())}
               editor={editor}
               activeTool={activeTool}
-              // setCanvasShape={setCanvasShape}
               onChangeActiveTool={onChangeActiveTool}
               triggerCanvasShapeConfirmation={shapeChangeConfirm}
               triggerCanvasTSizeConfirmation={tSizeChangeConfirm}
             />
-            {/* <EditorBoundaryComponent canvas={editor?.canvas} /> */}
+            <EditorBoundaryComponent canvas={editor?.canvas} />
             <div
-              className="flex lg:h-[calc(100%-114px)] h-[calc(100%-300px)] bg-muted"
+              className="flex lg:h-[calc(100%-108px)] h-[calc(100%-300px)] bg-muted"
               ref={containerRef}
             >
               <canvas ref={canvasRef} />

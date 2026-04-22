@@ -17,13 +17,13 @@ import "react-loading-skeleton/dist/skeleton.css";
 
 import TemplateButton from "@/app/(dashboard)/templateButton";
 import { cn } from "@/lib/utils";
-import TemplateButtonSq from "../(dashboard)/(panel)/templateButtoncSq";
+import { TemplateButtonSq } from "../(dashboard)/(panel)/templateButtoncSq";
 import Skeleton, { SkeletonTheme } from "react-loading-skeleton";
 import { useCanvasShape } from "@/context/CanvasShapeContext";
 
 // Latest version - v3.0.0 with Tree Shaking to reduce bundle size
-import { Country, State, City } from 'country-state-city';
-import type { ICountry, IState, ICity } from 'country-state-city'
+import { Country, State, City } from "country-state-city";
+import type { ICountry, IState, ICity } from "country-state-city";
 import { parse } from "path";
 import { CheckoutStepper } from "@/components/ui/Stepper";
 
@@ -55,6 +55,7 @@ interface ICheckoutData {
   backType: string | null;
   productWidth: number;
   discountPrice: number;
+  productId: string;
   productHeight: number;
   productWeight?: number;
   orderQuantity: number;
@@ -64,14 +65,14 @@ interface ICheckoutData {
 const PACKAGE_RULES = [
   {
     name: 'Padded 9x6 (1.00")',
-    sizeSet: [1.00],
+    sizeSet: [1.0],
     minQty: 1,
     maxQty: 100,
     dimensions: {
       length: 9,
       width: 6,
       height: 1,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -83,7 +84,7 @@ const PACKAGE_RULES = [
       length: 9,
       width: 6,
       height: 1,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -95,31 +96,31 @@ const PACKAGE_RULES = [
       length: 9,
       width: 6,
       height: 1,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Padded 9x6 (2.50")',
-    sizeSet: [2.50],
+    sizeSet: [2.5],
     minQty: 1,
     maxQty: 40,
     dimensions: {
       length: 9,
       width: 6,
       height: 1,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Padded 9x6 (3.00")',
-    sizeSet: [3.00],
+    sizeSet: [3.0],
     minQty: 1,
     maxQty: 40,
     dimensions: {
       length: 9,
       width: 6,
       height: 1,
-      weight: null
+      weight: null,
     },
   },
   // {
@@ -136,14 +137,14 @@ const PACKAGE_RULES = [
   // },
   {
     name: 'Padded 12x8 (1.00")',
-    sizeSet: [1.00],
+    sizeSet: [1.0],
     minQty: 1,
     maxQty: 400,
     dimensions: {
       length: 12,
       width: 8,
       height: 2,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -155,7 +156,7 @@ const PACKAGE_RULES = [
       length: 12,
       width: 8,
       height: 2,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -167,43 +168,43 @@ const PACKAGE_RULES = [
       length: 12,
       width: 8,
       height: 2,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Padded 12x8 (2.50")',
-    sizeSet: [2.50],
+    sizeSet: [2.5],
     minQty: 1,
     maxQty: 100,
     dimensions: {
       length: 12,
       width: 8,
       height: 2,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Padded 12x8 (3.00")',
-    sizeSet: [3.00],
+    sizeSet: [3.0],
     minQty: 1,
     maxQty: 100,
     dimensions: {
       length: 12,
       width: 8,
       height: 2,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 6x6x6 (1.00")',
-    sizeSet: [1.00],
+    sizeSet: [1.0],
     minQty: 1,
     maxQty: 1000,
     dimensions: {
       length: 6,
       width: 6,
       height: 6,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -215,7 +216,7 @@ const PACKAGE_RULES = [
       length: 6,
       width: 6,
       height: 6,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -227,43 +228,43 @@ const PACKAGE_RULES = [
       length: 6,
       width: 6,
       height: 6,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 6x6x6 (2.50")',
-    sizeSet: [2.50],
+    sizeSet: [2.5],
     minQty: 1,
     maxQty: 150,
     dimensions: {
       length: 6,
       width: 6,
       height: 6,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 6x6x6 (3.00")',
-    sizeSet: [3.00],
+    sizeSet: [3.0],
     minQty: 1,
     maxQty: 150,
     dimensions: {
       length: 6,
       width: 6,
       height: 6,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x6x8 (1.00")',
-    sizeSet: [1.00],
+    sizeSet: [1.0],
     minQty: 1,
     maxQty: 5000,
     dimensions: {
       length: 12,
       width: 6,
       height: 8,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -275,7 +276,7 @@ const PACKAGE_RULES = [
       length: 12,
       width: 6,
       height: 8,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -287,43 +288,43 @@ const PACKAGE_RULES = [
       length: 12,
       width: 6,
       height: 8,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x6x8 (2.50")',
-    sizeSet: [2.50],
+    sizeSet: [2.5],
     minQty: 1,
     maxQty: 1000,
     dimensions: {
       length: 12,
       width: 6,
       height: 8,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x6x8 (3.00")',
-    sizeSet: [3.00],
+    sizeSet: [3.0],
     minQty: 1,
     maxQty: 400,
     dimensions: {
       length: 12,
       width: 6,
       height: 8,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x12x7 (1.00")',
-    sizeSet: [1.00],
+    sizeSet: [1.0],
     minQty: 1,
     maxQty: 10000,
     dimensions: {
       length: 12,
       width: 12,
       height: 7,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -335,7 +336,7 @@ const PACKAGE_RULES = [
       length: 12,
       width: 12,
       height: 7,
-      weight: null
+      weight: null,
     },
   },
   {
@@ -347,31 +348,31 @@ const PACKAGE_RULES = [
       length: 12,
       width: 12,
       height: 7,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x12x7 (2.50")',
-    sizeSet: [2.50],
+    sizeSet: [2.5],
     minQty: 1,
     maxQty: 2500,
     dimensions: {
       length: 12,
       width: 12,
       height: 7,
-      weight: null
+      weight: null,
     },
   },
   {
     name: 'Box 12x12x7 (3.00")',
-    sizeSet: [3.00],
+    sizeSet: [3.0],
     minQty: 1,
     maxQty: 1500,
     dimensions: {
       length: 12,
       width: 12,
       height: 7,
-      weight: null
+      weight: null,
     },
   },
 ];
@@ -391,13 +392,9 @@ const getDeliveryLabel = (days?: number) => {
   return `${days} business days`;
 };
 
-/**
- * Finds the appropriate package rule based on button size
- * Prioritizes more specific rules (smaller sizeSet arrays) over general ones
- * @param size - Button size as string (e.g., "1.25", "2.25", "3")
- * @returns Package rule object or null if no match found
- */
-const findPackageRule = (size: string | undefined): typeof PACKAGE_RULES[0] | null => {
+const findPackageRule = (
+  size: string | undefined
+): (typeof PACKAGE_RULES)[0] | null => {
   if (!size) return null;
 
   // Extract numeric value from size string (handles formats like "1.25", "1.25 inch", "1.25\"", etc.)
@@ -405,7 +402,7 @@ const findPackageRule = (size: string | undefined): typeof PACKAGE_RULES[0] | nu
   if (isNaN(numericSize)) return null;
 
   // First, try to find exact matches in sizeSet
-  const exactMatches = PACKAGE_RULES.filter(rule =>
+  const exactMatches = PACKAGE_RULES.filter((rule) =>
     rule.sizeSet.includes(numericSize)
   );
 
@@ -415,7 +412,7 @@ const findPackageRule = (size: string | undefined): typeof PACKAGE_RULES[0] | nu
   }
 
   // If no exact match, find rules where size falls within a range
-  const rangeMatches = PACKAGE_RULES.filter(rule => {
+  const rangeMatches = PACKAGE_RULES.filter((rule) => {
     if (rule.sizeSet.length < 2) return false;
     const minSize = Math.min(...rule.sizeSet);
     const maxSize = Math.max(...rule.sizeSet);
@@ -436,7 +433,7 @@ const findPackageRule = (size: string | undefined): typeof PACKAGE_RULES[0] | nu
 };
 
 const ShippingRateSkeletonCard = () => (
-  <div className="group relative flex items-center justify-between rounded-xl border-2 border-border bg-card p-4 my-2">
+  <div className="group relative flex items-center justify-between rounded-xl border-2 border-xs bg-card p-4 my-2">
     <div className="flex items-center gap-4">
       {/* Radio button skeleton */}
       <div className="h-5 w-5 shrink-0 rounded-full bg-muted animate-shimmer" />
@@ -490,12 +487,16 @@ export default function CheckoutPage() {
   const [selectedRate, setSelectedRate] = useState<ShippingRate | null>(null);
   const [isloading3, setIsLoading3] = useState<boolean>(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(0);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   const controllerRef = useRef<AbortController | null>(null);
 
   const [countries, setCountries] = useState<ICountry[]>([]);
   const [states, setStates] = useState<IState[]>([]);
   const [cities, setCities] = useState<ICity[]>([]);
+
+  const isCityDisable = formData.state === "";
+  const hasCityOption = cities.length > 0;
 
   // Repopulate form fields from localStorage on initial render
   useEffect(() => {
@@ -504,7 +505,7 @@ export default function CheckoutPage() {
       const saved = localStorage.getItem("checkoutForm");
       if (saved) {
         const parsed = JSON.parse(saved);
-        setFormData(prev => ({ ...prev, ...parsed }));
+        setFormData((prev) => ({ ...prev, ...parsed }));
       }
     } catch (err) {
       console.error("Failed to parse saved checkout form:", err);
@@ -532,7 +533,7 @@ export default function CheckoutPage() {
     if (formData.state) {
       const allCities = City.getCitiesOfState(formData.country, formData.state);
       setCities(allCities);
-      // setFormData(prev => ({ ...prev, city: "" })); // reset city
+      setFormData((prev) => ({ ...prev, city: "" })); // reset city
     }
   }, [formData.state, formData.country]);
 
@@ -542,114 +543,123 @@ export default function CheckoutPage() {
     setSelectedRate(rate);
   };
 
-  const fetchShipmentRate = useCallback(async (signal?: AbortSignal) => {
-    setIsLoading3(true);
-    setSelectedIndex(0);
-    try {
-      // Find the appropriate package rule based on button size
-      const packageRule = findPackageRule(checkoutData?.size);
-      const maxQtyPerItem = packageRule?.maxQty ?? 400; // Default to 400 if no rule found
+  const fetchShipmentRate = useCallback(
+    async (signal?: AbortSignal) => {
+      setIsLoading3(true);
+      setSelectedIndex(0);
+      try {
+        // Find the appropriate package rule based on button size
+        const packageRule = findPackageRule(checkoutData?.size);
+        const maxQtyPerItem = packageRule?.maxQty ?? 400; // Default to 400 if no rule found
 
-      // Split the order quantity into chunks based on the package rule's maxQty
-      // Each object in orderedItems can contain at most maxQty items
-      const parcels = [];
-      let remainingQuantity = checkoutData?.orderQuantity ?? 1;
+        // Split the order quantity into chunks based on the package rule's maxQty
+        // Each object in orderedItems can contain at most maxQty items
+        const parcels = [];
+        let remainingQuantity = checkoutData?.orderQuantity ?? 1;
 
-      while (remainingQuantity > 0) {
-        const quantityForThisItem = Math.min(remainingQuantity, maxQtyPerItem);
-        parcels.push({
-          name: checkoutData?.name || "Button",
-          size: checkoutData?.size || "",
-          quantity: quantityForThisItem,
-        });
-        remainingQuantity -= quantityForThisItem;
-      }
-
-      const orderedItems = [
-        {
-          name: checkoutData?.name || "Button",
-          size: checkoutData?.size || "",
-          quantity: parcels.reduce((sum, p) => sum + p.quantity, 0),
+        while (remainingQuantity > 0) {
+          const quantityForThisItem = Math.min(
+            remainingQuantity,
+            maxQtyPerItem
+          );
+          parcels.push({
+            name: checkoutData?.name || "Button",
+            size: checkoutData?.size || "",
+            quantity: quantityForThisItem,
+          });
+          remainingQuantity -= quantityForThisItem;
         }
-      ];
 
-
-      let apiResponse: any = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}api/v1/shipments/rate`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
+        const orderedItems = [
+          {
+            name: checkoutData?.name || "Button",
+            size: checkoutData?.size || "",
+            quantity: parcels.reduce((sum, p) => sum + p.quantity, 0),
           },
-          signal: signal,
-          body: JSON.stringify({
-            to_address: {
-              name: `${formData.firstName} ${formData.lastName}`,
-              street1: formData.address,
-              city: formData.city,
-              state: formData.state,
-              zip: formData.zipCode,
-              country: formData.country,
-              email: formData.guestEmail,
-              phone: formData.phone,
-            },
-            from_address: {
-              street1: process.env.NEXT_PUBLIC_SHIPPING_FROM_STREET1,
-              street2: process.env.NEXT_PUBLIC_SHIPPING_FROM_STREET2,
-              city: process.env.NEXT_PUBLIC_SHIPPING_FROM_CITY,
-              state: process.env.NEXT_PUBLIC_SHIPPING_FROM_STATE,
-              zip: process.env.NEXT_PUBLIC_SHIPPING_FROM_ZIP,
-              country: process.env.NEXT_PUBLIC_SHIPPING_FROM_COUNTRY,
-              company: process.env.NEXT_PUBLIC_SHIPPING_FROM_COMPANY,
-              phone: process.env.NEXT_PUBLIC_SHIPPING_FROM_PHONE,
-            },
-            orderedItems,
-            easypost_shipment_id: shipmentId,
-          }),
-        }
-      );
-      apiResponse = await apiResponse.json();
+        ];
 
-      if (!apiResponse.success) {
-        throw new Error(
-          apiResponse.message ||
-          "An unexpected error occurred. Please try again."
+        let apiResponse: any = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}api/v1/shipments/rate`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            signal: signal,
+            body: JSON.stringify({
+              to_address: {
+                name: `${formData.firstName} ${formData.lastName}`,
+                street1: formData.address,
+                city: formData.city,
+                state: formData.state,
+                zip: formData.zipCode,
+                country: formData.country,
+                email: formData.guestEmail,
+                phone: formData.phone,
+              },
+              from_address: {
+                street1: process.env.NEXT_PUBLIC_SHIPPING_FROM_STREET1,
+                street2: process.env.NEXT_PUBLIC_SHIPPING_FROM_STREET2,
+                city: process.env.NEXT_PUBLIC_SHIPPING_FROM_CITY,
+                state: process.env.NEXT_PUBLIC_SHIPPING_FROM_STATE,
+                zip: process.env.NEXT_PUBLIC_SHIPPING_FROM_ZIP,
+                country: process.env.NEXT_PUBLIC_SHIPPING_FROM_COUNTRY,
+                company: process.env.NEXT_PUBLIC_SHIPPING_FROM_COMPANY,
+                phone: process.env.NEXT_PUBLIC_SHIPPING_FROM_PHONE,
+              },
+              orderedItems,
+              easypost_shipment_id: shipmentId,
+            }),
+          }
         );
-      }
+        apiResponse = await apiResponse.json();
 
-      // Save shipmentId so checkout refresh doesn't recreate shipment
-      setShipmentId(apiResponse.data.shipment_id);
-      localStorage.setItem("shipmentId", apiResponse.data.shipment_id);
-      setShipmentRates(() =>
-        apiResponse.data.rates.filter(
-          (rate: any) =>
-            rate.carrier === "FedExDefault" || rate.carrier === "UPSDAP" || rate.carrier === "USPS"
-        )
-      );
-      setSelectedRate(
-        () =>
+        if (!apiResponse.success) {
+          throw new Error(
+            apiResponse.message ||
+              "An unexpected error occurred. Please try again."
+          );
+        }
+
+        // Save shipmentId so checkout refresh doesn't recreate shipment
+        setShipmentId(apiResponse.data.shipment_id);
+        localStorage.setItem("shipmentId", apiResponse.data.shipment_id);
+        setShipmentRates(() =>
           apiResponse.data.rates.filter(
             (rate: any) =>
-              rate.carrier === "FedExDefault" || rate.carrier === "UPSDAP" || rate.carrier === "USPS"
-          )[0]
-      );
-    } catch (err) {
-      console.error("Error fetching shipment rate:", err);
-      setShipmentRates([]);
-      setSelectedRate(null);
-    } finally {
-      setIsLoading3(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    formData.address,
-    formData.city,
-    formData.zipCode,
-    checkoutData?.orderQuantity,
-    checkoutData?.productHeight,
-    checkoutData?.productWidth,
-    checkoutData?.productWeight,
-  ]);
+              rate.carrier === "FedExDefault" ||
+              rate.carrier === "UPSDAP" ||
+              rate.carrier === "USPS"
+          )
+        );
+        setSelectedRate(
+          () =>
+            apiResponse.data.rates.filter(
+              (rate: any) =>
+                rate.carrier === "FedExDefault" ||
+                rate.carrier === "UPSDAP" ||
+                rate.carrier === "USPS"
+            )[0]
+        );
+      } catch (err) {
+        console.error("Error fetching shipment rate:", err);
+        setShipmentRates([]);
+        setSelectedRate(null);
+      } finally {
+        setIsLoading3(false);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [
+      formData.address,
+      formData.city,
+      formData.zipCode,
+      checkoutData?.orderQuantity,
+      checkoutData?.productHeight,
+      checkoutData?.productWidth,
+      checkoutData?.productWeight,
+    ]
+  );
 
   useEffect(() => {
     if (controllerRef.current) controllerRef.current.abort();
@@ -679,7 +689,7 @@ export default function CheckoutPage() {
     setIsLoading(false);
   }, []);
 
-  const handleInputChange = (
+  const onInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     const { id, value } = e.target;
@@ -781,18 +791,19 @@ export default function CheckoutPage() {
             items: [
               {
                 name: checkoutData.name,
-                totalPrice: ((Number(checkoutData.totalAmount) + Number(selectedRate?.rate ?? 0)) * 100),
+                totalPrice:
+                  (Number(checkoutData.totalAmount) +
+                    Number(selectedRate?.rate ?? 0)) *
+                  100,
               },
             ],
           }),
         }
       );
 
-      const { url } = await response.json();
-      if (!url) {
-        throw new Error("Stripe session URL not returned");
-      }
-      window.location.href = url;
+      const stripeJson = await response.json();
+      if (!stripeJson.url) throw new Error("Stripe session URL not returned.");
+      window.location.href = stripeJson.url;
     } catch (error) {
       console.error("Error creating Stripe session:", error);
     }
@@ -865,7 +876,10 @@ export default function CheckoutPage() {
             try {
               localStorage.setItem("checkoutForm", JSON.stringify(formData));
             } catch (err) {
-              console.warn("Failed to save checkout form to localStorage:", err);
+              console.warn(
+                "Failed to save checkout form to localStorage:",
+                err
+              );
             }
 
             const productWidth: number = checkoutData.productWidth;
@@ -878,6 +892,7 @@ export default function CheckoutPage() {
             const size: string = checkoutData.size;
             const cart = [
               {
+                productId: checkoutData.productId,
                 title: "Button",
                 orderQuantity: checkoutData.orderQuantity,
                 price: itemPrice,
@@ -900,7 +915,10 @@ export default function CheckoutPage() {
             let remainingQuantity = checkoutData?.orderQuantity ?? 1;
 
             while (remainingQuantity > 0) {
-              const quantityForThisItem = Math.min(remainingQuantity, maxQtyPerItem);
+              const quantityForThisItem = Math.min(
+                remainingQuantity,
+                maxQtyPerItem
+              );
               parcels.push({
                 name: checkoutData?.name || "Button",
                 size: checkoutData?.size || "",
@@ -914,7 +932,7 @@ export default function CheckoutPage() {
                 name: checkoutData?.name || "Button",
                 size: checkoutData?.size || "",
                 quantity: parcels.reduce((sum, p) => sum + p.quantity, 0),
-              }
+              },
             ];
 
             const uniqueId: string = `${Date.now()}_${Math.random()
@@ -937,7 +955,7 @@ export default function CheckoutPage() {
             newFormData.append("totalAmount", totalAmount.toString());
             newFormData.append("shippingCost", "0");
             newFormData.append("subTotal", totalAmount.toString());
-            newFormData.append("size", checkoutData?.size);
+            newFormData.append("size", checkoutData.size);
             newFormData.append("cart", JSON.stringify(cart));
             newFormData.append("image", file);
             newFormData.append("paymentMethod", paymentMethod);
@@ -945,6 +963,7 @@ export default function CheckoutPage() {
             newFormData.append("shipment_rate", JSON.stringify(selectedRate!));
             newFormData.append("orderedItems", JSON.stringify(orderedItems));
 
+            setOrderError(null);
             const orderResponse = await fetch(
               `${process.env.NEXT_PUBLIC_API_URL}api/v1/orders/create`,
               {
@@ -956,10 +975,26 @@ export default function CheckoutPage() {
               }
             );
 
-            if (!orderResponse.ok) {
-              throw new Error("Failed to create order");
-            }
             const orderData = await orderResponse.json();
+
+            if (!orderResponse.ok) {
+              const errCode = orderData?.error;
+              const errMessage =
+                orderData?.message ||
+                orderData?.error ||
+                "Failed to create order";
+              if (errCode === "INSUFFICIENT_STOCK") {
+                const available = orderData?.available;
+                setOrderError(
+                  available != null
+                    ? `Not enough stock. Only ${available} available. Please reduce quantity and try again.`
+                    : errMessage
+                );
+                setIsLoading(false);
+                return;
+              }
+              throw new Error(errMessage);
+            }
             localStorage.removeItem("shipmentId");
 
             if (paymentMethod === "credit-card") {
@@ -987,15 +1022,30 @@ export default function CheckoutPage() {
     return (
       <>
         <SmallNavbar />
-        <section className="bg-white py-8 antialiased dark:bg-gray-900 md:py-16">
+        <section className="bg-muted antialiased dark:bg-gray-900 min-h-screen">
           <form
             onSubmit={handleSubmit}
             className="mx-auto max-w-screen-xl px-4 2xl:px-0"
           >
-            <CheckoutStepper currentStep={2} wrapperStyle={{ margin: "0 -6.5rem", maxWidth: "59rem" }} />
+            <CheckoutStepper
+              currentStep={2}
+              wrapperStyle={{ margin: "0 -6.5rem", maxWidth: "59rem" }}
+            />
+            {orderError && (
+              <div
+                className="mt-6 p-4 rounded-lg bg-red-50 border-xs border-red-200 text-red-800 dark:bg-red-950/30 dark:border-red-800 dark:text-red-200"
+                role="alert"
+              >
+                <p className="font-medium">Unable to complete order</p>
+                <p className="text-sm mt-1">{orderError}</p>
+                <p className="text-sm mt-2">
+                  Please go back and reduce the quantity, then try again.
+                </p>
+              </div>
+            )}
             <div className="mt-6 sm:mt-8 lg:flex lg:items-start lg:gap-12 xl:gap-12">
               <div className="min-w-0 flex-1 space-y-8">
-                <div className="space-y-4 bg-white rounded-md border p-4">
+                <div className="space-y-4 bg-white rounded-md border-xs p-4">
                   <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                     Delivery Details
                   </h2>
@@ -1005,17 +1055,16 @@ export default function CheckoutPage() {
                         htmlFor="firstName"
                         className="mb-2 block text-sm font-medium text-gray-900 dark:text-white"
                       >
-                        {" "}
-                        First Name{" "}
+                        First Name
                       </label>
                       <input
                         name="firstName"
                         type="text"
                         id="firstName"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         placeholder="Bonnie Green"
                         value={formData?.firstName || ""}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       />
                       {errors?.firstName && (
                         <p className="text-red-500 text-sm">
@@ -1035,10 +1084,10 @@ export default function CheckoutPage() {
                         name="lastName"
                         type="text"
                         id="lastName"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         placeholder="Bonnie Green"
                         value={formData.lastName}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       />
                       {errors.lastName && (
                         <p className="text-red-500 text-sm">
@@ -1058,10 +1107,10 @@ export default function CheckoutPage() {
                         name="guestEmail"
                         type="email"
                         id="guestEmail"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         placeholder="name@flowbite.com"
                         value={formData.guestEmail}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       />
                       {errors.guestEmail && (
                         <p className="text-red-500 text-sm">
@@ -1081,10 +1130,10 @@ export default function CheckoutPage() {
                         name="address"
                         type="text"
                         id="address"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         placeholder="Bonnie Green"
                         value={formData.address}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       />
                       {errors.address && (
                         <p className="text-red-500 text-sm">{errors.address}</p>
@@ -1096,25 +1145,34 @@ export default function CheckoutPage() {
                           htmlFor="country"
                           className="block text-sm font-medium text-gray-900 dark:text-white"
                         >
-                          Country*{" "}
+                          Country*
                         </label>
                       </div>
                       <select
                         name="country"
                         id="country"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:border-gray-200disabled:cursor-not-alloweddisabled:opacity-100disabled:shadow-none"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:border-gray-200disabled:cursor-not-alloweddisabled:opacity-100disabled:shadow-none"
                         value={formData.country}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                         disabled
                       >
-                        {countries.map(country => country.isoCode === formData.country ? (
-                          <option key={country.isoCode} selected value={country.isoCode}>
-                            {country.name}
-                          </option>
-                        ) :
-                          <option key={country.isoCode} value={country.isoCode}>
-                            {country.name}
-                          </option>
+                        {countries.map((country) =>
+                          country.isoCode === formData.country ? (
+                            <option
+                              key={country.isoCode}
+                              selected
+                              value={country.isoCode}
+                            >
+                              {country.name}
+                            </option>
+                          ) : (
+                            <option
+                              key={country.isoCode}
+                              value={country.isoCode}
+                            >
+                              {country.name}
+                            </option>
+                          )
                         )}
                       </select>
                       {errors.country && (
@@ -1134,12 +1192,14 @@ export default function CheckoutPage() {
                       <select
                         name="state"
                         id="state"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         value={formData.state}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       >
-                        <option>Select State</option>
-                        {states.map(state => (
+                        <option value="" disabled selected>
+                          Select State
+                        </option>
+                        {states.map((state) => (
                           <option key={state.isoCode} value={state.isoCode}>
                             {state.name}
                           </option>
@@ -1159,25 +1219,39 @@ export default function CheckoutPage() {
                           City*{" "}
                         </label>
                       </div>
-                      <select
-                        name="city"
-                        id="city"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
-                        value={formData.city}
-                        onChange={handleInputChange}
-                      >
-                        <option>Select City</option>
-                        {cities.map(city => (
-                          <option key={city.name} value={city.name}>
-                            {city.name}
+                      {hasCityOption ? (
+                        <select
+                          name="city"
+                          id="city"
+                          className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                          value={formData.city}
+                          onChange={onInputChange}
+                        >
+                          <option value="" disabled>
+                            Select City
                           </option>
-                        ))}
-                      </select>
+                          {cities.map((city) => (
+                            <option key={city.name} value={city.name}>
+                              {city.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          name="city"
+                          type="text"
+                          id="city"
+                          className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:border-gray-200 disabled:cursor-not-allowed disabled:opacity-100 disabled:shadow-none"
+                          placeholder="Enter your city"
+                          value={formData.city}
+                          onChange={onInputChange}
+                          disabled={isCityDisable}
+                        />
+                      )}
                       {errors.city && (
                         <p className="text-red-500 text-sm">{errors.city}</p>
                       )}
                     </div>
-
 
                     <div>
                       <label
@@ -1194,10 +1268,10 @@ export default function CheckoutPage() {
                             name="phone"
                             type="text"
                             id="phone"
-                            className="z-20 block w-full rounded-lg border  border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:border-s-gray-700  dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500"
+                            className="z-20 block w-full rounded-lg border-xs  border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:border-s-gray-700  dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500"
                             placeholder="123-456-7890"
                             value={formData.phone}
-                            onChange={handleInputChange}
+                            onChange={onInputChange}
                           />
                           {errors.phone && (
                             <p className="text-red-500 text-sm">
@@ -1219,10 +1293,10 @@ export default function CheckoutPage() {
                         name="zipCode"
                         type="text"
                         id="zipCode"
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                        className="block w-full rounded-lg border-xs border-gray-400 border bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder:text-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                         placeholder="Flowbite LLC"
                         value={formData.zipCode}
-                        onChange={handleInputChange}
+                        onChange={onInputChange}
                       />
                       {errors.zipCode && (
                         <p className="text-red-500 text-sm">{errors.zipCode}</p>
@@ -1231,7 +1305,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="space-y-4 bg-white rounded-md border border-primary/85 p-4">
+                <div className="space-y-4 bg-white rounded-md border-xs border-primary/85 p-4">
                   {isloading3 ? (
                     <div className="space-y-2">
                       {/* Header skeleton */}
@@ -1270,7 +1344,8 @@ export default function CheckoutPage() {
                     shipmentRates &&
                     shipmentRates.length === 0 ? (
                     <div className="text-center text-sm text-foreground/80 font-semibold">
-                      Shipping rates are calculated after providing the shipping address.
+                      Shipping rates are calculated after providing the shipping
+                      address.
                     </div>
                   ) : (
                     !isloading3 &&
@@ -1289,7 +1364,7 @@ export default function CheckoutPage() {
                             "group relative flex cursor-pointer items-center justify-between rounded-xl border-2 p-4 transition-all duration-200 my-2",
                             isSelected
                               ? "border-primary bg-primary/5 shadow-sm"
-                              : "border-border bg-card hover:border-primary/50 hover:bg-accent/50"
+                              : "border-xs bg-card hover:border-primary/50 hover:bg-accent/50"
                           )}
                         >
                           <div className="flex items-center gap-4">
@@ -1362,7 +1437,7 @@ export default function CheckoutPage() {
                   Payment
                 </h3>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 ps-4 dark:border-gray-700 dark:bg-gray-800">
+                  <div className="rounded-lg border-xs border-gray-200 bg-gray-50 p-4 ps-4 dark:border-gray-700 dark:bg-gray-800">
                     <div className="flex items-start">
                       <div className="flex h-5 items-center">
                         <input
@@ -1395,7 +1470,7 @@ export default function CheckoutPage() {
                     </div>
                   </div> */}
 
-                {/* <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 ps-4 dark:border-gray-700 dark:bg-gray-800">
+                {/* <div className="rounded-lg border-xs border-gray-200 bg-gray-50 p-4 ps-4 dark:border-gray-700 dark:bg-gray-800">
 										<div className="flex items-start">
 											<div className="flex h-5 items-center">
 												<input id="paypal-2" aria-describedby="paypal-text" type="radio" name="payment-method" value="paypal" className="h-4 w-4 border-gray-300 bg-white text-primary-600 focus:ring-2 focus:ring-primary-600 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-primary-600"
@@ -1414,15 +1489,18 @@ export default function CheckoutPage() {
                 {/* </div>
               </div> */}
               </div>
-              <div className="bg-white border rounded-md p-4 mt-6 w-full space-y-6 sm:mt-8 lg:mt-0 lg:max-w-xs xl:max-w-md">
+              <div className="bg-white border-xs rounded-md p-4 mt-6 w-full space-y-6 sm:mt-8 lg:mt-0 lg:max-w-xs xl:max-w-md">
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
                   Order Summary
                 </h2>
-                <div className="flex pb-4 gap-4 flex-wrap  border-b">
-                  <div className={cn(
-                    "w-[25%] bg-[#DEDDD9] p-2",
-                    selectedShape === "circle" ? "rounded-full" : "rounded-none"
-                  )}
+                <div className="flex pb-4 gap-4 flex-wrap  border-b-xs">
+                  <div
+                    className={cn(
+                      "w-[25%] bg-[#DEDDD9] p-2",
+                      selectedShape === "circle"
+                        ? "rounded-full"
+                        : "rounded-none"
+                    )}
                   >
                     {(() => {
                       const name = checkoutData?.name?.toLowerCase();
@@ -1433,7 +1511,7 @@ export default function CheckoutPage() {
                             imgSrc={imageSrc || ""}
                           />
                         );
-                      if (name === "button")
+                      if (name === "square")
                         return (
                           <TemplateButtonSq
                             className={cn("max-w-[600px]")}
@@ -1471,7 +1549,7 @@ export default function CheckoutPage() {
                         Discount
                       </dt>
                       <dd className="text-base font-medium text-gray-900">
-                        ${(checkoutData?.discountPrice * checkoutData?.orderQuantity)?.toFixed(2)}
+                        ${parseFloat(checkoutData?.discountPrice)?.toFixed(2)}
                       </dd>
                     </dl>
                     <dl className="flex items-center justify-between gap-4 py-3">
@@ -1492,11 +1570,12 @@ export default function CheckoutPage() {
                           </div>
                         ) : (
                           <p className="text-base font-bold text-gray-900">
-                            ${!selectedRate?.rate
+                            $
+                            {!selectedRate?.rate
                               ? "0.00"
                               : parseFloat(String(selectedRate.rate)).toFixed(
-                                2
-                              )}
+                                  2
+                                )}
                           </p>
                         )}
                       </dd>
@@ -1506,12 +1585,13 @@ export default function CheckoutPage() {
                         Total
                       </dt>
                       <dd className="text-base font-bold text-gray-900 dark:text-white">
-                        ${!selectedRate?.rate
+                        $
+                        {!selectedRate?.rate
                           ? parseFloat(checkoutData?.totalAmount).toFixed(2)
                           : (
-                            parseFloat(checkoutData?.totalAmount) +
-                            selectedRate.rate
-                          ).toFixed(2)}
+                              parseFloat(checkoutData?.totalAmount) +
+                              selectedRate.rate
+                            ).toFixed(2)}
                       </dd>
                     </dl>
                   </div>
@@ -1519,18 +1599,47 @@ export default function CheckoutPage() {
 
                 <div className="space-y-3">
                   <Button
-                    disabled={isLoading || isLoading2 || isloading3 || !selectedRate}
+                    disabled={
+                      isLoading || isLoading2 || isloading3 || !selectedRate
+                    }
                     type="submit"
                     variant={"default"}
                     className="w-full h-12 text-base font-semibold bg-primary hover:bg-primary/85 text-primary-foreground rounded-xl shadow-md hover:shadow-lg transition-all duration-200 group disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <span>
-                      {isLoading ? "Processing" : "Proceed to Payment"}
+                      {isLoading ? (
+                        <span className="flex items-center gap-2">
+                          <svg
+                            className="animate-spin h-4 w-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <circle
+                              className="opacity-25"
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                            />
+                            <path
+                              className="opacity-75"
+                              fill="currentColor"
+                              d="M4 12a8 8 0 018-8v8H4z"
+                            />
+                          </svg>
+                          Processing…
+                        </span>
+                      ) : (
+                        <span>Proceed to Payment</span>
+                      )}
                     </span>
-                    {!isLoading ? <ArrowRight className="h-4 w-4 ml-1.5 inline" /> : null}
+                    {!isLoading ? (
+                      <ArrowRight className="h-4 w-4 ml-1.5 inline" />
+                    ) : null}
                   </Button>
                 </div>
-                <div className="bg-gray-50 p-3 rounded-md border">
+                <div className="bg-gray-50 p-3 rounded-md border-xs">
                   <h3 className="flex gap-2 font-bold text-gray-900">
                     <LockKeyhole className="w-6 text-primary/80 inline " />
                     Secure the Checkout - SSL Encrypted
@@ -1566,6 +1675,6 @@ export default function CheckoutPage() {
       </>
     );
   } else {
-    <h1>Loading...</h1>;
+    return <h1>Loading...</h1>;
   }
 }

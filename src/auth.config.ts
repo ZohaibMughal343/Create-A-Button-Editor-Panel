@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CredentialsSignin } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import type { NextAuthConfig } from "next-auth";
@@ -66,6 +67,15 @@ type ApiResponse = {
   };
 };
 
+
+// Create a custom error class
+class CustomAuthError extends CredentialsSignin {
+  constructor(message: string) {
+    super(message);
+    this.code = message; // this becomes the `code` query param
+  }
+}
+
 // ────────────────────────────────────────────────────────────────
 // NextAuth Configuration
 // ────────────────────────────────────────────────────────────────
@@ -85,7 +95,7 @@ export default {
         const { username, password } = parsed.data;
 
         try {
-          const res = await fetch(
+          const apiResponse = await fetch(
             `${process.env.NEXT_PUBLIC_API_URL}api/v1/users/sign-in`,
             {
               method: "POST",
@@ -94,12 +104,13 @@ export default {
             }
           );
 
-          if (!res.ok) {
-            console.error(`[Auth] Login failed: ${res.status}`);
-            return null;
+          if (!apiResponse.ok) {
+            console.error(`[Auth] Login failed: ${apiResponse.status}`);
+            const response = await apiResponse.json().catch(() => null);
+            throw new CustomAuthError(response?.message ?? "Login failed");
           }
 
-          const data: ApiResponse = await res.json();
+          const data: ApiResponse = await apiResponse.json();
 
           if (data.message === "Successfully logged in") {
             return {
@@ -111,10 +122,10 @@ export default {
           }
 
           console.error("[Auth] Login failed:", data.message);
-          return null;
-        } catch (error) {
+          throw new CustomAuthError(data.message ?? "Login failed");
+        } catch (error: any) {
           console.error("[Auth] Fetch error:", error);
-          return null;
+          throw new CustomAuthError(error?.code ?? "Something went wrong");
         }
       },
     }),
@@ -187,6 +198,6 @@ export default {
       return session;
     },
   },
-  trustHost:true,
+  trustHost: true,
   secret: process.env.NEXTAUTH_SECRET,
 } satisfies NextAuthConfig;

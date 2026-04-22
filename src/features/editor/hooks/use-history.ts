@@ -113,7 +113,7 @@ export const useHistory = ({
   const removeGuidelines = () => {
     if (!canvas) return;
     canvas.getObjects().forEach((object) => {
-      if (object.stroke === "#0365d7" && object.selectable === false) {
+      if (object.stroke === "#0365D7" && object.selectable === false) {
         canvas.remove(object);
       }
     });
@@ -131,7 +131,7 @@ export const useHistory = ({
   };
 
   // ✅ Save current canvas state (with sanitization)
-  const save = useCallback(
+  const autoSave = useCallback(
     (skip = false) => {
       if (!canvas) return;
 
@@ -168,12 +168,6 @@ export const useHistory = ({
     },
     [canvas, historyIndex, loadingRef, saveCallback]
   );
-
-  const renderRef = useRef<typeof save | null>(save);
-
-  useEffect(() => {
-    renderRef.current = save;
-  }, [save]);
 
   // ✅ Undo
   const undo = useCallback(() => {
@@ -247,7 +241,7 @@ export const useHistory = ({
   }, [canvas]);
 
   return {
-    save: renderRef.current!,
+    save: autoSave,
     canUndo,
     canRedo,
     undo,

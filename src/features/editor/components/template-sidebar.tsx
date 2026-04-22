@@ -21,7 +21,8 @@ interface TemplateSidebarProps {
   editor: Editor | undefined;
   activeTool: ActiveTool;
   onChangeActiveTool: (tool: ActiveTool) => void;
-  setSelectCanvasShapePopUp: React.Dispatch<React.SetStateAction<boolean>>;
+  setCanvasSelectorPopUp: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsTemplateReferID: React.Dispatch<React.SetStateAction<boolean>>;
   confirmReplaceFreeProject: () => Promise<unknown>;
   confirmReplacePaidProject: () => Promise<unknown>;
 }
@@ -30,7 +31,8 @@ export const TemplateSidebar = ({
   editor,
   activeTool,
   onChangeActiveTool,
-  setSelectCanvasShapePopUp,
+  setCanvasSelectorPopUp,
+  setIsTemplateReferID,
   confirmReplaceFreeProject,
   confirmReplacePaidProject,
 }: TemplateSidebarProps) => {
@@ -54,6 +56,7 @@ export const TemplateSidebar = ({
   const {
     selectableShapeScaleFactorList,
     setSelectedShapeScaleFactor,
+    setSelectedShape
   } = useCanvasShape();
 
 
@@ -98,9 +101,34 @@ export const TemplateSidebar = ({
 
   const onClose = () => onChangeActiveTool("select");
 
+  const handleCrossClipPathJsonLoad = (jsonString: string) => {
+    try {
+      const parsed = JSON.parse(jsonString);
+
+      const workspace = parsed.objects || [];
+
+      if (!workspace) return;
+
+      const clipPath = parsed.clipPath;
+
+      switch (clipPath.type) {
+        case "circle":
+          setSelectedShape("circle");
+          break;
+        case "rect":
+          setSelectedShape("square");
+          break;
+        default:
+          setSelectedShape("circle");
+      }
+    } catch (error) {
+      console.error("Invalid template JSON", error);
+    }
+  }
+
   const onTemplateClick = useCallback(async (template: typeof templates[0]) => {
-    const isPremium = template.selectedPlan?.toLowerCase() === "premium";
-    const confirm = isPremium ? confirmReplacePaidProject : confirmReplaceFreeProject;
+    const isPremiumTemplate = template.selectedPlan?.toLowerCase() === "premium";
+    const confirm = isPremiumTemplate ? confirmReplacePaidProject : confirmReplaceFreeProject;
 
     const noGuidelineObject = editor!.canvas.getObjects().filter((object: any) => {
       return !object.isGuideLine && !object.isSystemObject && object.type !== 'circle';
@@ -113,15 +141,20 @@ export const TemplateSidebar = ({
     }
 
     try {
-      const res = await fetch(template.templateJsonUrl!);
-      if (!res.ok) throw new Error("Failed to load template");
-      const json = await res.text();
-      editor?.loadJson(json);
+      const apiRespionse = await fetch(template.templateJsonUrl!);
+      if (!apiRespionse.ok) throw new Error("Failed to load template");
+      const jsonText = await apiRespionse.text();
+      handleCrossClipPathJsonLoad(jsonText);
+
+      editor?.loadJson(jsonText);
       onChangeActiveTool("select");
+
+      if (isPremiumTemplate) {
+        localStorage.setItem("templateId", template._id);
+      }
     } catch (err) {
       console.error("Failed to load template:", err);
     }
-
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, onChangeActiveTool]);
 
@@ -158,21 +191,25 @@ export const TemplateSidebar = ({
         selectableShapeScaleFactorList.forEach((scale) => {
           const numaricalPreset = parseFloat(size?.replace("inches", "").slice(1, -2) || "0");
           if (scale.name !== BUTTON_SIZE_MAPPER[numaricalPreset]) return;
-          localStorage.setItem("product-size-scale-factor", JSON.stringify(scale));
+          localStorage.setItem("canvas_size", JSON.stringify(scale));
           setSelectedShapeScaleFactor(scale);
         })
 
+        setIsTemplateReferID(true);
         params.delete("size");
         params.delete("templateId");
         history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : ""));
       }
       catch (err) {
         console.error("Failed to load template from URL param:", err);
-        setSelectCanvasShapePopUp(true);
+        setCanvasSelectorPopUp(true);
       }
     }
     if (!!templateId) onLoadTemplateById();
-    else if (!hasAutoLoadedTemplateLoaded.current) setSelectCanvasShapePopUp(true)
+    else if (!hasAutoLoadedTemplateLoaded.current) {
+      hasAutoLoadedTemplateLoaded.current = true;
+      setCanvasSelectorPopUp(true);
+    }
 
     // const template = templates.find(t => t._id === templateId);
     // if (template) {
@@ -180,7 +217,7 @@ export const TemplateSidebar = ({
     //   params.delete("templateId");
     //   history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : ""));
     // } else if (templates.length > 0) {
-    //   setSelectCanvasShapePopUp(true);
+    //   setCanvasSelectorPopUp(true);
     // }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps

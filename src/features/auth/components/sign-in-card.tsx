@@ -10,6 +10,7 @@ import { TriangleAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { Input } from "@/components/ui/input";
+import { Loader } from "@/components/ui/Loader";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -25,19 +26,21 @@ import { useSubscriptionModal } from "@/features/subscriptions/store/use-subscri
 export const SignInCard = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const { isOpen, onClose } = useSubscriptionModal();
 
   useEffect(() => {
     if (!isOpen) return;
     onClose();
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   const params = useSearchParams();
-  const error = params.get("error");
+  const errorMessage = params.get("code");
 
   const onCredentialSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setIsLoading(true);
 
     signIn("credentials", {
       username: email,
@@ -57,10 +60,10 @@ export const SignInCard = () => {
           Use your email or another service to continue
         </CardDescription>
       </CardHeader>
-      {!!error && (
+      {!!errorMessage && (
         <div className="bg-destructive/15 p-3 rounded-md flex items-center gap-x-2 text-sm text-destructive mb-6">
           <TriangleAlert className="size-4" />
-          <p>Invalid email or password</p>
+          {errorMessage ? <p>{errorMessage}</p> : <p>Invalid email or password</p>}
         </div>
       )}
       <CardContent className="space-y-5 px-0 pb-0">
@@ -71,6 +74,7 @@ export const SignInCard = () => {
             placeholder="Email"
             type="email"
             required
+            disabled={isLoading}
           />
           <Input
             value={password}
@@ -78,9 +82,12 @@ export const SignInCard = () => {
             placeholder="Password"
             type="password"
             required
+            disabled={isLoading}
           />
-          <Button type="submit" className="w-full" size="lg">
-            Continue
+          <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
+            <Loader loading={isLoading} fallback={<span>Loading...</span>} >
+              Continue
+            </Loader>
           </Button>
         </form>
         <Separator />

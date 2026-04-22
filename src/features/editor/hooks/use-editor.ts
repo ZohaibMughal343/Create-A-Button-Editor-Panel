@@ -13,6 +13,7 @@ import {
   RECTANGLE_OPTIONS,
   EditorHookProps,
   STROKE_DASH_ARRAY,
+  SAVE_OPTIONS_BASE,
   TEXT_OPTIONS,
   FONT_FAMILY,
   FONT_WEIGHT,
@@ -32,12 +33,15 @@ import { useAutoResize } from "@/features/editor/hooks/use-auto-resize";
 import { useCanvasEvents } from "@/features/editor/hooks/use-canvas-events";
 import { useWindowEvents } from "@/features/editor/hooks/use-window-events";
 import { useLoadState } from "@/features/editor/hooks/use-load-state";
+import { useCanvasShape } from "@/context/CanvasShapeContext";
 import {
   createClipShape,
   createDottedBorderShape,
 } from "../utils/createClipShape";
+import { useEditorTourGuide } from "./use-editor-tour";
 
 const buildEditor = ({
+  selectedShapeScaleFactor,
   initialStateReference,
   canvasHistoryRef,
   setHistoryIndex,
@@ -66,17 +70,11 @@ const buildEditor = ({
   setCurrentlyEditingPathIndex,
 }: BuildEditorProps): Editor => {
   const generateSaveOptions = () => {
-    const { width, height, left, top } = getWorkspace() as fabric.Rect;
+    const visualBounds = getVisualBoundsFromStorage();
+    if (visualBounds) return { ...SAVE_OPTIONS_BASE, ...visualBounds };
 
-    return {
-      name: "Image",
-      format: "png",
-      quality: 1,
-      width,
-      height,
-      left,
-      top,
-    };
+    const { width, height, left, top } = getWorkspace() as fabric.Rect;
+    return { ...SAVE_OPTIONS_BASE, width, height, left, top };
   };
 
   // Helper function — recursively applies fill to object and all its children
@@ -101,6 +99,18 @@ const buildEditor = ({
     object.setCoords();
   }
 
+  function getVisualBoundsFromStorage() {
+    try {
+      const raw = localStorage.getItem("visualBounds");
+      const parsed = JSON.parse(raw ?? "{}");
+
+      if (parsed?.width && parsed?.height) return parsed;
+    } catch (e) {
+      console.error("Error parsing visual bounds:", e);
+    }
+    return null;
+  }
+
   const savePng = () => {
     const options = generateSaveOptions();
 
@@ -112,7 +122,9 @@ const buildEditor = ({
 
     // Reset zoom and export
     canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
-    const dataUrl = canvas.toDataURL(options);
+    const dataUrl = canvas.toDataURL({
+      ...options,
+    });
 
     // Show non-exportable objects (like drawingBoundaryGuide)
     canvas
@@ -176,7 +188,7 @@ const buildEditor = ({
 
     await transformText(dataUrl.objects);
     const fileString = `data:text/json;charset=utf-8,${encodeURIComponent(
-      JSON.stringify(dataUrl, null, "\t")
+      JSON.stringify(dataUrl, null, "\t"),
     )}`;
     downloadFile(fileString, "json");
   };
@@ -186,7 +198,7 @@ const buildEditor = ({
     loadingRef.current = true;
 
     canvas.loadFromJSON(data, () => {
-      canvasHistoryRef.current = [initialStateReference.current, json];
+      canvasHistoryRef.current = [initialStateReference.current!, json];
       loadingRef.current = false;
       setHistoryIndex(1);
 
@@ -204,7 +216,7 @@ const buildEditor = ({
    * @param {fabric.Object} object The object to center.
    */
   /*******  4b5d4954-d193-47a9-8ccf-88e38ff4b34a  *******/ const center = (
-    object: fabric.Object
+    object: fabric.Object,
   ) => {
     const workspace = getWorkspace();
     const center = workspace?.getCenterPoint();
@@ -240,7 +252,7 @@ const buildEditor = ({
       const center = canvas.getCenter();
       canvas.zoomToPoint(
         new fabric.Point(center.left, center.top),
-        zoomRatio > 1 ? 1 : zoomRatio
+        zoomRatio > 1 ? 1 : zoomRatio,
       );
     },
     zoomOut: () => {
@@ -249,7 +261,7 @@ const buildEditor = ({
       const center = canvas.getCenter();
       canvas.zoomToPoint(
         new fabric.Point(center.left, center.top),
-        zoomRatio < 0.2 ? 0.2 : zoomRatio
+        zoomRatio < 0.2 ? 0.2 : zoomRatio,
       );
     },
     changeSize: (value: { width: number; height: number }) => {
@@ -306,7 +318,7 @@ const buildEditor = ({
         },
         {
           crossOrigin: "anonymous",
-        }
+        },
       );
     },
     delete: () => {
@@ -648,7 +660,7 @@ const buildEditor = ({
           stroke: strokeColor,
           strokeWidth: strokeWidth,
           strokeDashArray: strokeDashArray,
-        }
+        },
       );
 
       addToCanvas(object);
@@ -670,7 +682,7 @@ const buildEditor = ({
           stroke: strokeColor,
           strokeWidth: strokeWidth,
           strokeDashArray: strokeDashArray,
-        }
+        },
       );
       addToCanvas(object);
     },
@@ -809,7 +821,7 @@ export const useEditor = ({
   saveCallback,
 }: EditorHookProps) => {
   const initialStateReference = useRef(defaultState);
-  const loadingRef = useRef(true)
+  const loadingRef = useRef(true);
   // const initialWidth = useRef(defaultWidth);
   // const initialHeight = useRef(defaultHeight);
 
@@ -824,11 +836,15 @@ export const useEditor = ({
   const [fillColor, setFillColor] = useState(FILL_COLOR);
   const [strokeColor, setStrokeColor] = useState(STROKE_COLOR);
   const [strokeWidth, setStrokeWidth] = useState(STROKE_WIDTH);
+  const [canvasSelectorPopUp, setCanvasSelectorPopUp] = useState<boolean>(false);
+  const [showReloadHelp, setShowReloadHelp] = useState<boolean>(true);
   const [strokeDashArray, setStrokeDashArray] = useState<number[]>(STROKE_DASH_ARRAY);
 
+  const { selectedShapeScaleFactor, isTemplateReferID } = useCanvasShape();
+  const isTourGuideTriggerable = !showReloadHelp && !canvasSelectorPopUp && !isTemplateReferID;
+
+  useEditorTourGuide(isTourGuideTriggerable);
   useWindowEvents();
-
-
 
   const { copy, paste } = useClipboard({ canvas });
 
@@ -837,13 +853,22 @@ export const useEditor = ({
     container,
   });
 
-  const { save, canRedo, canUndo, undo, redo, group, unGroup, canvasHistoryRef, setHistoryIndex } =
-    useHistory({
-      saveCallback,
-      canvas,
-      autoZoom,
-      loadingRef,
-    });
+  const {
+    save,
+    canRedo,
+    canUndo,
+    undo,
+    redo,
+    group,
+    unGroup,
+    canvasHistoryRef,
+    setHistoryIndex,
+  } = useHistory({
+    saveCallback,
+    canvas,
+    autoZoom,
+    loadingRef,
+  });
 
   useCanvasEvents({
     save,
@@ -860,7 +885,7 @@ export const useEditor = ({
     copy,
     paste,
     group,
-    unGroup
+    unGroup,
   });
 
   useLoadState({
@@ -874,6 +899,7 @@ export const useEditor = ({
   const editor = useMemo(() => {
     if (canvas) {
       return buildEditor({
+        selectedShapeScaleFactor,
         initialStateReference,
         canvasHistoryRef,
         setHistoryIndex,
@@ -905,6 +931,7 @@ export const useEditor = ({
 
     return undefined;
   }, [
+    selectedShapeScaleFactor,
     initialStateReference,
     canvasHistoryRef,
     setHistoryIndex,
@@ -939,7 +966,7 @@ export const useEditor = ({
     }: {
       initialCanvas: fabric.Canvas;
       initialContainer: HTMLDivElement;
-      canvasShape: "circle" | "square" | "triangle";
+      canvasShape?: "circle" | "square" | "triangle";
       scaleFactor?: {
         outerScaleFactorInches: number;
         innerScaleFactorInches: number;
@@ -961,7 +988,7 @@ export const useEditor = ({
       const initialWorkspace = createClipShape(
         canvasShape,
         initialContainer.offsetWidth,
-        initialContainer.offsetHeight
+        initialContainer.offsetHeight,
       );
       (initialWorkspace as any).isSystemObject = true;
 
@@ -980,7 +1007,7 @@ export const useEditor = ({
 
       const size = Math.min(
         initialContainer.offsetWidth,
-        initialContainer.offsetHeight
+        initialContainer.offsetHeight,
       );
 
       const outerScaleFactor = Math.max(0, 1 - (2 * outerInsetPx) / size);
@@ -990,7 +1017,7 @@ export const useEditor = ({
       const drawingBoundaryGuide = createDottedBorderShape(
         canvasShape,
         initialContainer.offsetWidth ?? 0,
-        initialContainer.offsetHeight ?? 0
+        initialContainer.offsetHeight ?? 0,
       );
       (drawingBoundaryGuide as any).isSystemObject = true;
 
@@ -1036,7 +1063,9 @@ export const useEditor = ({
       setCanvas(initialCanvas);
       setContainer(initialContainer);
 
-      initialStateReference.current = JSON.stringify(initialCanvas.toJSON(JSON_KEYS));
+      initialStateReference.current = JSON.stringify(
+        initialCanvas.toJSON(JSON_KEYS),
+      );
       canvasHistoryRef.current = [initialStateReference.current];
       loadingRef.current = false;
       setHistoryIndex(0);
@@ -1044,8 +1073,15 @@ export const useEditor = ({
     [
       canvasHistoryRef, // No need, this is from useRef
       setHistoryIndex, // No need, this is from useState
-    ]
+    ],
   );
 
-  return { init, editor };
+  return {
+    init,
+    editor,
+    setCanvasSelectorPopUp,
+    setShowReloadHelp,
+    showReloadHelp,
+    canvasSelectorPopUp,
+  };
 };

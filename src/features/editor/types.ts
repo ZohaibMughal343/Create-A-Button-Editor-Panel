@@ -1,3 +1,4 @@
+import { ScaleFactor } from "@/context/CanvasShapeContext";
 import { fabric } from "fabric";
 import { ITextboxOptions } from "fabric/fabric-impl";
 import * as material from "material-colors";
@@ -11,6 +12,8 @@ export const JSON_KEYS = [
   "editable",
   "extensionType",
   "extension",
+  "isSystemObject",
+  "isGuideLine"
 ];
 
 export const VECTOR_OBJECT_TYPES = [
@@ -88,6 +91,12 @@ export const selectionInDependentTools = [
   "text",
   "shapes",
 ];
+
+export const SAVE_OPTIONS_BASE = {
+  name: "Image",
+  quality: 1,
+  format: "png",
+};
 
 export const colors = [
   material.red["500"],
@@ -203,6 +212,7 @@ export interface EditorHookProps {
 }
 
 export type BuildEditorProps = {
+  selectedShapeScaleFactor: ScaleFactor;
   initialStateReference: React.MutableRefObject<string | undefined>
   canvasHistoryRef: React.MutableRefObject<string[]>
   setHistoryIndex: React.Dispatch<React.SetStateAction<number>>

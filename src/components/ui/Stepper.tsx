@@ -16,7 +16,7 @@ export const CheckoutStepper = ({ currentStep, wrapperStyle }: CheckoutStepperPr
 
     return (
         <nav aria-label="Progress" className="w-full py-6">
-            <ol className="flex items-center justify-between px-4" style={wrapperStyle}>
+            <ol className="flex items-center justify-between px-4 mx-auto w-3/4">
                 {stepperList.map((step, index) => {
                     const isCompleted = index < currentStep - 1;
                     const isActive = index === currentStep - 1;

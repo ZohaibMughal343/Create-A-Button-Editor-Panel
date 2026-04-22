@@ -1,49 +1,9 @@
-"use client";
-
-import { useEffect } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { CheckoutStepper } from "@/components/ui/Stepper";
 
 export default function SuccessPage() {
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    // const handleSuccess = async () => {
-    //   const sessionId = searchParams.get("session_id");
-    //   const orderId = searchParams.get("orderId");
-    //   const totalAmount = parseInt(searchParams.get("totalAmount") || "0");
-    //   const statusFormData = new FormData();
-    //   statusFormData.append("orderId", orderId || "");
-    //   statusFormData.append("paymentStatus", "success");
-    //   if (!sessionId) {
-    //     console.error("Missing session ID or form data");
-    //     return;
-    //   }
-    //   const image = localStorage.getItem("previewImage");
-    //   try {
-    //     // Send data to your backend API
-    //     const response = await fetch(
-    //       `${process.env.NEXT_PUBLIC_API_URL}api/v1/order/addOrder`,
-    //       {
-    //         method: "POST",
-    //         body: statusFormData,
-    //       }
-    //     );
-    //     if (!response.ok) {
-    //       throw new Error("Failed to save order data");
-    //     }
-    //     console.log(response);
-    //     // Handle successful save
-    //     console.log("Order data saved successfully");
-    //   } catch (error) {
-    //     console.error("Error processing success:", error);
-    //   }
-    // };
-    // handleSuccess();
-  }, [searchParams]);
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center bg-gray-100">

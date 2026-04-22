@@ -21,7 +21,9 @@ interface IShapeOption {
 
 type SelectCanvasShapePopUpModelProps = {
   editor: Editor | undefined;
+  canvasSelectorPopUp: boolean;
   initialPromptRef: React.MutableRefObject<boolean>
+  setCanvasSelectorPopUp: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 // const shapes = [
@@ -47,23 +49,19 @@ type SelectCanvasShapePopUpModelProps = {
 
 export const SelectCanvasShapePopUpModel = ({
   editor,
+  canvasSelectorPopUp,
+  setCanvasSelectorPopUp,
   initialPromptRef
 }: SelectCanvasShapePopUpModelProps) => {
-  const [open, setOpen] = useState(false);
-
   const { availableShapes, selectedShape, setSelectedShape } = useCanvasShape();
   const [canvasShapeList, setCanvasShapeList] = useState<IShapeOption[]>([]);
 
-  // Open popup once when component mounts
-  useEffect(() => {
-    setOpen(true);
-  }, []);
 
   const handleShapeSelect = (canvasShape: CanvasShape) => {
     editor?.changeCanvasShape(canvasShape);
     setSelectedShape(canvasShape);
     initialPromptRef.current = false;
-    setOpen(false);
+    setCanvasSelectorPopUp(false);
   };
 
   // Get product data
@@ -93,7 +91,7 @@ export const SelectCanvasShapePopUpModel = ({
   }, [availableShapes]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={canvasSelectorPopUp} onOpenChange={setCanvasSelectorPopUp}>
       <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="sm:max-w-[500px] bg-popover border-border">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-primary">

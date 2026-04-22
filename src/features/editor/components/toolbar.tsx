@@ -299,15 +299,17 @@ export const Toolbar = ({
     };
     hasTriggeredSizeChange.current = true;
 
-    localStorage.setItem("product-size-scale-factor", scale);
+    localStorage.setItem("canvas_size", scale);
     setSelectedShapeScaleFactor(JSON.parse(scale) || "null");
   };
 
   if (editor?.selectedObjects.length === 0) {
     return (
       <>
-        <div className="shrink-0 border-b bg-white w-full flex items-center overflow-x-auto lg:static absolute bottom-0 left-0 z-[39] gap-x-2 flex-wrap">
-          <div className="flex items-center justify-center gap-x-2 px-4 py-2">
+        <div className="shrink-0 min-h-[56px] border-b bg-white w-full flex items-center overflow-x-auto lg:static absolute bottom-0 left-0 z-[39] gap-x-2 flex-wrap">
+          <div
+            id="toolbar-button-shape"
+            className="flex items-center justify-center gap-x-2 px-4 py-2">
             {canvasShapeList.map((shape) => (
               <div
                 key={shape.shape_name}
@@ -358,7 +360,9 @@ export const Toolbar = ({
             ))}
           </div>
           <div className="flex items-center   justify-center">
-            <div className="flex lg:gap-3 overflow-x-auto gap-1 bg-[#F1F5F9] px-2 rounded-md py-1.5 flex-nowrap justify-center edit-size_button w-full">
+            <div
+              id="toolbar-button-sizes"
+              className="flex lg:gap-3 overflow-x-auto gap-1 bg-[#F1F5F9] px-2 rounded-md py-1.5 flex-nowrap justify-center edit-size_button w-full">
               {selectableShapeScaleFactorList.map((sf, i) => (
                 <Button
                   key={i}
@@ -402,14 +406,14 @@ export const Toolbar = ({
                   size="icon"
                   variant="ghost"
                   className={cn(
-                    "hover:scale-110 transition-transform border-2 border-white shadow-sm",
+                    "hover:scale-110 transition-transform border-none shadow-lg shadow-slate-300 mx-[2px]",
                     activeTool === "fill" &&
                     editor?.currentlyEditingPathIndex === pathFill &&
                     "ring-2 ring-blue-500"
                   )}
                 >
                   <div
-                    className="size-6 rounded border-2 border-white shadow-sm hover:scale-110 transition-transform"
+                    className="size-6 rounded border-2 border-[#1A1A1A] border-opacity-65 hover:scale-110 transition-transform"
                     style={{
                       backgroundColor: pathFill || "#000000",
                     }}
@@ -427,10 +431,13 @@ export const Toolbar = ({
                 onClick={() => onChangeActiveTool("fill")}
                 size="icon"
                 variant="ghost"
-                className={cn(activeTool === "fill" && "bg-gray-100")}
+                className={cn(
+                  "hover:scale-110 transition-transform border-none shadow-lg shadow-slate-300 mx-[2px]",
+                  activeTool === "fill" && "bg-gray-100"
+                )}
               >
                 <div
-                  className="size-6 rounded border-2 border-white shadow-md hover:scale-110 transition-transform"
+                  className="size-6 rounded border-2 border-[#1A1A1A] border-opacity-65 shadow-md hover:scale-110 transition-transform"
                   style={{ backgroundColor: properties.fillColor }}
                 />
               </Button>

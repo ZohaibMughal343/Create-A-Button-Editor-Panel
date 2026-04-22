@@ -9,6 +9,7 @@ interface UseAutoResizeProps {
 export const useAutoResize = ({ canvas, container }: UseAutoResizeProps) => {
   const autoZoom = useCallback(() => {
     if (!canvas || !container) return;
+    if (!canvas.getElement() || canvas.disposed) return;
 
     const width = container.offsetWidth;
     const height = container.offsetHeight;

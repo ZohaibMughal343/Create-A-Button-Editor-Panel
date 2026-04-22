@@ -4,12 +4,13 @@ import { SessionProvider } from "next-auth/react";
 
 import { SubscriptionAlert } from "@/features/subscriptions/components/subscription-alert";
 
-import { auth } from "@/auth";
 import { Modals } from "@/components/modals";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
+import { Analytics } from "@vercel/analytics/next"
 
 import { CanvasShapeProvider } from "@/context/CanvasShapeContext";
+import { OrderProvider } from "@/context/OrderContext";
 import "./globals.css";
 
 // const inter = Inter({ subsets: ["latin"] });
@@ -24,20 +25,21 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth();
-
   return (
-    <SessionProvider session={session}>
+    <SessionProvider>
       <html lang="en">
         <head>
           <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         </head>
         <body /* className={inter.className} */>
+          <Analytics />
           <Providers>
             <Toaster />
             <Modals />
-            <SubscriptionAlert />
-            <CanvasShapeProvider>{children}</CanvasShapeProvider>
+            {/* <SubscriptionAlert /> */}
+            <CanvasShapeProvider>
+              <OrderProvider>{children}</OrderProvider>
+            </CanvasShapeProvider>
             <div id="portal-root"></div>
           </Providers>
         </body>

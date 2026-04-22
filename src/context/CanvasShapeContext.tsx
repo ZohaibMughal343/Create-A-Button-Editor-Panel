@@ -6,19 +6,24 @@ import React, {
   useState,
   useMemo,
   useEffect,
+  useCallback,
+  useRef,
   Dispatch,
   SetStateAction,
 } from "react";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import '@/lib/fabric/dispose-guard';
 
-// 🔹 Define supported shape types
+// ─── Types ───────────────────────────────────────────────────────────────────
+
 export type CanvasShape = "circle" | "square" | "triangle";
 
 export interface CanvasShapeItem {
   id: CanvasShape;
 }
 
-interface ScaleFactor {
+export interface ScaleFactor {
+  _id: string;
   outerScaleFactorInches: number;
   innerScaleFactorInches: number;
   name: string;
@@ -27,172 +32,169 @@ interface ScaleFactor {
   price: number;
 }
 
-// 🔹 Context value type
 interface CanvasShapeContextType {
   initialPromptRef: React.MutableRefObject<boolean>;
   availableShapes: CanvasShapeItem[];
-  setAvailableShapes: Dispatch<SetStateAction<CanvasShapeItem[]>>;
+  isTemplateReferID: boolean;
+  setIsTemplateReferID: Dispatch<SetStateAction<boolean>>;
   selectedShape: CanvasShape | null;
-  setSelectedShape: Dispatch<SetStateAction<CanvasShape | null>>;
+  setSelectedShape: (shape: CanvasShape) => void;
   selectableShapeScaleFactorList: ScaleFactor[];
-  setSelectedShapeScaleFactor: Dispatch<SetStateAction<ScaleFactor>>;
   selectedShapeScaleFactor: ScaleFactor;
+  setSelectedShapeScaleFactor: Dispatch<SetStateAction<ScaleFactor>>;
   loading: boolean;
   error: string | null;
 }
 
-// 🔹 Create context
-const CanvasShapeContext = createContext<CanvasShapeContextType | undefined>(
-  undefined
-);
+// ─── Constants ────────────────────────────────────────────────────────────────
 
-// 🔹 Provider component
-export const CanvasShapeProvider = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
-  const initialPromptRef = React.useRef<boolean>(true);
+const VALID_SHAPES: CanvasShape[] = ["circle", "square", "triangle"];
+
+const DEFAULT_SCALE_FACTOR: ScaleFactor = {
+  _id: "",
+  outerScaleFactorInches: 0,
+  innerScaleFactorInches: 0,
+  name: "",
+  productWidth: 0,
+  productHeight: 0,
+  price: 0,
+};
+
+const STORAGE_KEYS = {
+  shape: "canvas_shape",
+  size: "canvas_size",
+} as const;
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getStoredShape(): CanvasShape | null {
+  if (typeof window === "undefined") return null;
+  return (localStorage.getItem(STORAGE_KEYS.shape) as CanvasShape) || null;
+}
+
+function getStoredSize(): ScaleFactor {
+  if (typeof window === "undefined") return DEFAULT_SCALE_FACTOR;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEYS.size);
+    return stored ? JSON.parse(stored) : DEFAULT_SCALE_FACTOR;
+  } catch {
+    return DEFAULT_SCALE_FACTOR;
+  }
+}
+
+function extractScaleFactors(products: any[]): ScaleFactor[] {
+  return products.flatMap((p: any) =>
+    (p.sizes || []).map((s: any) => ({
+      _id: s._id,
+      outerScaleFactorInches: s.outerScaleFactorInches,
+      innerScaleFactorInches: s.innerScaleFactorInches,
+      name: s.name,
+      productWidth: s.productWidth,
+      productHeight: s.productHeight,
+      price: s.price,
+    }))
+  );
+}
+
+// ─── Context ──────────────────────────────────────────────────────────────────
+
+const CanvasShapeContext = createContext<CanvasShapeContextType | undefined>(undefined);
+
+// ─── Provider ─────────────────────────────────────────────────────────────────
+
+export const CanvasShapeProvider = ({ children }: { children: React.ReactNode }) => {
+  const initialPromptRef = useRef<boolean>(true);
+
+  const [isTemplateReferID, setIsTemplateReferID] = useState<boolean>(false);
   const [availableShapes, setAvailableShapes] = useState<CanvasShapeItem[]>([]);
-  const [selectedShape, setSelectedShape] = useState<CanvasShape | null>(null);
-  const [selectableShapeScaleFactorList, setSelectableShapeScaleFactorList] =
-    useState<ScaleFactor[]>([]);
-  const [selectedShapeScaleFactor, setSelectedShapeScaleFactor] =
-    useState<ScaleFactor>({
-      outerScaleFactorInches: 0,
-      innerScaleFactorInches: 0,
-      name: "",
-      productWidth: 0,
-      productHeight: 0,
-      price: 0,
-    });
-  const [loading, setLoading] = useState<boolean>(true);
+  const [selectedShape, setSelectedShapeState] = useState<CanvasShape | null>(getStoredShape);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [selectableShapeScaleFactorList, setSelectableShapeScaleFactorList] = useState<ScaleFactor[]>([]);
+  const [selectedShapeScaleFactor, setSelectedShapeScaleFactor] = useState<ScaleFactor>(getStoredSize);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 🔹 Fetch products and extract shapes + size data
+  // Persists shape to localStorage and updates state
+  const setSelectedShape = useCallback((shape: CanvasShape) => {
+    localStorage.setItem(STORAGE_KEYS.shape, shape);
+    setSelectedShapeState(shape);
+  }, []);
+
+  // Fetch all products once on mount
   useEffect(() => {
-    const fetchAvailableShapes = async () => {
+    const fetchProducts = async () => {
       setLoading(true);
       setError(null);
-
       try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}api/v1/products/all`
-        );
-        const json = await response.json();
-
-        if (!response.ok)
-          throw new Error(json.message || "Failed to fetch products");
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}api/v1/products/all`);
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.message || "Failed to fetch products");
 
         const validProducts = json.data.filter((p: any) =>
-          ["circle", "square", "triangle"].includes(p.canvas_shape)
+          VALID_SHAPES.includes(p.canvas_shape)
         );
 
-        // 🔹 Unique shape list
         const shapeList: CanvasShapeItem[] = Array.from(
-          new Set(validProducts.map((p: any) => p.canvas_shape))
-        ).map((shape) => ({ id: shape }));
+          new Set<CanvasShape>(validProducts.map((p: any) => p.canvas_shape))
+        ).map((id) => ({ id }));
 
         setAvailableShapes(shapeList);
-        if (shapeList.length > 0) setSelectedShape(shapeList[0].id);
+        setAllProducts(validProducts);
 
-        // 🔹 Build shape → size list map
-        const scaleFactorMap: Record<CanvasShape, ScaleFactor[]> = {
-          circle: [],
-          square: [],
-          triangle: [],
-        };
-
-        validProducts.forEach((p: any) => {
-          if (Array.isArray(p.sizes)) {
-            p.sizes.forEach((s: any) => {
-              scaleFactorMap[p.canvas_shape as CanvasShape].push({
-                outerScaleFactorInches: s.outerScaleFactorInches,
-                innerScaleFactorInches: s.innerScaleFactorInches,
-                name: s.name,
-                productWidth: s.productWidth,
-                productHeight: s.productHeight,
-                price: s.price,
-              });
-            });
-          }
-        });
-
-        if (selectedShape && scaleFactorMap[selectedShape]) {
-          setSelectableShapeScaleFactorList(scaleFactorMap[selectedShape]);
-        } else if (shapeList.length > 0) {
-          setSelectableShapeScaleFactorList(scaleFactorMap[shapeList[0].id]);
+        // Only set default shape if none is persisted
+        if (!getStoredShape() && shapeList.length > 0) {
+          setSelectedShape(shapeList[0].id);
         }
       } catch (err: any) {
-        console.error(err);
-        setError(err.message || "Error fetching product shapes");
+        setError(err.message || "Error fetching products");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchAvailableShapes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    fetchProducts();
+  }, [setSelectedShape]);
 
-  // 🔹 Update scale factor list when shape changes
+  // Derive scale factors from cached products whenever shape changes
   useEffect(() => {
-    const fetchScaleForSelected = async () => {
-      if (!selectedShape) return;
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}api/v1/products/all`
-        );
-        const json = await response.json();
-        if (!response.ok)
-          throw new Error(json.message || "Failed to fetch products");
+    if (!selectedShape || allProducts.length === 0) return;
 
-        const matchingProducts = json.data.filter(
-          (p: any) => p.canvas_shape === selectedShape
-        );
+    const matching = allProducts.filter((p) => p.canvas_shape === selectedShape);
+    const scaleFactors = extractScaleFactors(matching);
 
-        const newScaleFactors = matchingProducts.flatMap((p: any) =>
-          (p.sizes || []).map((s: any) => ({
-            outerScaleFactorInches: s.outerScaleFactorInches,
-            innerScaleFactorInches: s.innerScaleFactorInches,
-            productWidth: s.productWidth,
-            productHeight: s.productHeight,
-            price: s.price,
-            name: s.name,
-          }))
-        );
+    if (scaleFactors.length === 0) return;
 
-        setSelectedShapeScaleFactor(newScaleFactors[0]);
-        localStorage.setItem(
-          "product-size-scale-factor",
-          JSON.stringify(newScaleFactors[0])
-        );
-        setSelectableShapeScaleFactorList(newScaleFactors);
-      } catch (err: any) {
-        console.error(err);
-      }
-    };
+    setSelectableShapeScaleFactorList(scaleFactors);
 
-    fetchScaleForSelected();
-  }, [selectedShape]);
+    // Only reset size if the stored size doesn't belong to this shape
+    const storedSize = getStoredSize();
+    const storedBelongsToShape = scaleFactors.some((s) => s._id === storedSize._id);
 
-  // 🔹 Memoize context value
+    if (!storedBelongsToShape) {
+      setSelectedShapeScaleFactor(scaleFactors[0]);
+      localStorage.setItem(STORAGE_KEYS.size, JSON.stringify(scaleFactors[0]));
+    }
+  }, [selectedShape, allProducts]);
+
   const contextValue = useMemo(
     () => ({
       initialPromptRef,
       availableShapes,
-      setAvailableShapes,
+      isTemplateReferID,
+      setIsTemplateReferID,
       selectedShape,
       setSelectedShape,
       selectableShapeScaleFactorList,
-      setSelectedShapeScaleFactor,
       selectedShapeScaleFactor,
+      setSelectedShapeScaleFactor,
       loading,
       error,
     }),
     [
       availableShapes,
+      isTemplateReferID,
       selectedShape,
+      setSelectedShape,
       selectableShapeScaleFactorList,
       selectedShapeScaleFactor,
       loading,
@@ -200,32 +202,27 @@ export const CanvasShapeProvider = ({
     ]
   );
 
-  useEffect(() => {
-    console.log("Selected shape scale factor:", selectedShapeScaleFactor);
-  }, [selectedShapeScaleFactor]);
+  if (loading) return <LoadingScreen />;
+
+  if (!selectedShape) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center">
+        <p className="text-sm text-gray-600">No shapes available — please check back later.</p>
+      </div>
+    );
+  }
 
   return (
     <CanvasShapeContext.Provider value={contextValue}>
-      {loading ? (
-        <LoadingScreen />
-      ) : !selectedShape ? (
-        <div className="h-screen w-full flex items-center justify-center">
-          <p className="text-sm text-gray-600">
-            No shapes available — please check back later.
-          </p>
-        </div>
-      ) : (
-        children
-      )}
+      {children}
     </CanvasShapeContext.Provider>
   );
 };
 
-// 🔹 Custom hook for using the context
+// ─── Hook ─────────────────────────────────────────────────────────────────────
+
 export const useCanvasShape = () => {
   const context = useContext(CanvasShapeContext);
-  if (!context) {
-    throw new Error("useCanvasShape must be used within a CanvasShapeProvider");
-  }
+  if (!context) throw new Error("useCanvasShape must be used within a CanvasShapeProvider");
   return context;
 };

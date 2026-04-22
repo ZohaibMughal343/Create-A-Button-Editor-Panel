@@ -10,6 +10,7 @@ import { TriangleAlert } from "lucide-react";
 import { useSignUp } from "@/features/auth/hooks/use-sign-up";
 
 import { Input } from "@/components/ui/input";
+import { Loader } from "@/components/ui/Loader";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useRouter } from "next/navigation";
@@ -29,7 +30,8 @@ export const SignUpCard = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(""); // State for local error messages
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const onProviderSignUp = (provider: "github" | "google") => {
     signIn(provider, { callbackUrl: "/" });
@@ -38,6 +40,7 @@ export const SignUpCard = () => {
   const onCredentialSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setIsLoading(true);
     try {
       const Data = {
         name,
@@ -55,7 +58,7 @@ export const SignUpCard = () => {
         }
       );
       const result = await response.json();
-      console.log(result)
+
       if (result.status === "failed") {
         const errorMessage = result.message || "An unknown error occurred.";
         setError(errorMessage);
@@ -68,15 +71,17 @@ export const SignUpCard = () => {
         return; // Stop execution after redirecting
       }
 
-        if (response.status === 400) {
-          const errorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character";
-          
-          setError(errorMessage);
-          return; // Stop execution here
-        } 
+      if (response.status === 400) {
+        const errorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character";
+
+        setError(errorMessage);
+        return; // Stop execution here
+      }
 
     } catch (error) {
       console.log(error);
+    } finally {
+      setIsLoading(false);
     }
 
     // mutation.mutate(
@@ -114,7 +119,7 @@ export const SignUpCard = () => {
       <CardContent className="space-y-5 px-0 pb-0">
         <form onSubmit={onCredentialSignUp} className="space-y-2.5">
           <Input
-            disabled={mutation.isPending}
+            disabled={isLoading}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Full name"
@@ -122,7 +127,7 @@ export const SignUpCard = () => {
             required
           />
           <Input
-            disabled={mutation.isPending}
+            disabled={isLoading}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email"
@@ -130,7 +135,7 @@ export const SignUpCard = () => {
             required
           />
           <Input
-            disabled={mutation.isPending}
+            disabled={isLoading}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Password"
@@ -140,12 +145,14 @@ export const SignUpCard = () => {
             maxLength={20}
           />
           <Button
-            disabled={mutation.isPending}
+            disabled={isLoading}
             type="submit"
             className="w-full"
             size="lg"
           >
-            Continue
+            <Loader loading={isLoading} fallback={<span>Loading...</span>} >
+              Continue
+            </Loader>
           </Button>
         </form>
         <Separator />
@@ -178,6 +185,6 @@ export const SignUpCard = () => {
           </Link>
         </p>
       </CardContent>
-    </Card>
+    </Card >
   );
 };
